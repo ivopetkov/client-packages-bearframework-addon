@@ -127,6 +127,7 @@ class ClientPackages
                     $element = $dom->createElement('script');
                     $element->setAttribute('src', $url);
                     $element->setAttribute('async', 'async');
+                    $element->setAttribute('onload', 'clientPackages.__l(this)');
                     $head->appendChild($element);
                     $hasChange = true;
                 }

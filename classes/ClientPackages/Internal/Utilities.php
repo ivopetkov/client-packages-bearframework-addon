@@ -91,7 +91,7 @@ class Utilities
      * 
      * @param array $packagesToEmbed
      * @param array $packagesToPrepare
-     * @param array $recursive
+     * @param bool $recursive
      * @return array
      */
     static function getResources(array $packagesToEmbed, array $packagesToPrepare, bool $recursive = true): array
@@ -114,6 +114,7 @@ class Utilities
             $embededPackages[$name] = true;
             $package = self::getPackage($name);
             if ($package !== null) {
+                $addData = [];
                 if (!empty($package->resources)) {
                     if ($recursive) {
                         foreach ($package->resources as $resource) {
@@ -129,6 +130,10 @@ class Utilities
                             if ($resource['mimeType'] === 'text/javascript') {
                                 if (isset($resource['async']) && (int) $resource['async'] > 0) {
                                     $result['jsFilesAsync'][] = $resource['url'];
+                                    if (!isset($addData[0])) {
+                                        $addData[0] = [];
+                                    }
+                                    $addData[0][] = $resource['url'];
                                 } else {
                                     $result['jsFiles'][] = $resource['url'];
                                 }
@@ -144,7 +149,7 @@ class Utilities
                         }
                     }
                 }
-                $result['jsCode'][] = 'if(typeof clientPackages!=="undefined"){clientPackages.__a(' . json_encode($name) . ', ' . json_encode(trim((string)$package->get)) . ');}'; // clientPackages may be omitted
+                $result['jsCode'][] = 'if(typeof clientPackages!=="undefined"){clientPackages.__a(' . json_encode($name) . ',' . json_encode(trim((string)$package->get)) . (empty($addData) ? '' : ',' . json_encode($addData)) . ');}'; // clientPackages may be omitted
             }
         };
 

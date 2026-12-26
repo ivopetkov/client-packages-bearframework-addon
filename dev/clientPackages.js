@@ -56,6 +56,13 @@ var clientPackages = clientPackages || (function () {
         callback((new Function(packages[name][1]))());
     };
 
+    var resolveAllPending = function (name) {
+        var pending = null;
+        while (typeof (pending = packages[name][2].shift()) !== 'undefined') {
+            resolve(name, pending[0]);
+        }
+    };
+
     var get = function (name, options) { // Available options: timeout (int in seconds)
         return new Promise(function (resolveCallback, rejectCallback) {
             var addPending = function () {
@@ -66,7 +73,7 @@ var clientPackages = clientPackages || (function () {
             }
             var timeout = typeof options.timeout !== "undefined" ? options.timeout : 60;
             if (typeof packages[name] === 'undefined') {
-                packages[name] = [0, null, []]; // status, getter, pending
+                packages[name] = [0, null, [], []]; // status, getter, pending, jsFilesToWait
                 addPending();
                 load(name, timeout);
             } else {
@@ -87,30 +94,52 @@ var clientPackages = clientPackages || (function () {
         });
     };
 
-    var add = function (name, get) {
+    var addPackage = function (name, get, data) {
+        var jsFilesToWait = data !== undefined && data[0] !== undefined ? data[0] : [];
+        var status = jsFilesToWait.length > 0 ? 0 : 1;
         if (typeof packages[name] === 'undefined') {
-            packages[name] = [1, get, []]; // status, getter, pending
+            packages[name] = [status, get, [], jsFilesToWait]; // status, getter, pending, jsFilesToWait
         } else {
-            packages[name][0] = 1;
+            packages[name][0] = status;
             packages[name][1] = get;
+            packages[name][3] = jsFilesToWait;
         }
-        var pending = null;
-        while (typeof (pending = packages[name][2].shift()) !== 'undefined') {
-            resolve(name, pending[0]);
+        if (status === 1) {
+            resolveAllPending(name);
         }
     };
 
-    var prepare = function (name, js) {
+    var preparePackage = function (name, js) {
         if (typeof packages[name] === 'undefined') {
             packages[name] = [2, null, [], js]; // status, getter, pending, prepared
         }
     };
 
+    var onFileLoaded = function (element) {
+        if (element.tagName.toLowerCase() === 'script') {
+            var src = element.getAttribute('src');
+            if (src !== null) {
+                for (var name in packages) {
+                    if (packages[name][0] === 0) {
+                        var index = packages[name][3].indexOf(src);
+                        if (index !== -1) {
+                            packages[name][3].splice(index, 1);
+                        }
+                        if (packages[name][3].length === 0) {
+                            packages[name][0] = 1; // loaded
+                            resolveAllPending(name);
+                        }
+                    }
+                }
+            }
+        }
+    };
 
     return {
         'get': get,
-        '__a': add, // internal function
-        '__p': prepare // internal function
+        '__a': addPackage, // internal function
+        '__p': preparePackage, // internal function
+        '__l': onFileLoaded // internal function
     };
 
 }());
