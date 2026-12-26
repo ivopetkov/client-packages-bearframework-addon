@@ -116,7 +116,7 @@ class ClientPackages
                 $hasChange = true;
             }
             if (!empty($packagesToEmbed) || !empty($packagesToPrepare)) {
-                $resources = Utilities::getResources($packagesToEmbed, $packagesToPrepare);
+                $resources = Utilities::getResources($packagesToEmbed, $packagesToPrepare, true, true);
                 foreach ($resources['jsFiles'] as $url) {
                     $element = $dom->createElement('script');
                     $element->setAttribute('src', $url);
@@ -174,7 +174,7 @@ class ClientPackages
         $domDetails = $this->getDOMDetails($html);
         if ($domDetails !== null) {
             list($splitIndex, $dom, $head, $libraryInsertTarget, $packagesToEmbed, $packagesToPrepare, $elementsToRemove) = $domDetails;
-            $resources = Utilities::getResources($packagesToEmbed, $packagesToPrepare);
+            $resources = Utilities::getResources($packagesToEmbed, $packagesToPrepare, true, true);
             return array_merge($resources['jsFiles'], $resources['jsFilesAsync'], $resources['cssFiles']);
         }
         return [];

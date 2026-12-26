@@ -40,7 +40,7 @@ class Utilities
     static function getAddJsCode(string $name, bool $recursive = true): ?string
     {
         if (isset(self::$packages[$name])) {
-            $resources = Utilities::getResources([$name], [], $recursive);
+            $resources = Utilities::getResources([$name], [], $recursive, false);
             $jsFiles = array_unique(array_merge($resources['jsFiles'], $resources['jsFilesAsync']));
             $jsCode = $resources['jsCode'];
             $cssFiles = $resources['cssFiles'];
@@ -92,9 +92,10 @@ class Utilities
      * @param array $packagesToEmbed
      * @param array $packagesToPrepare
      * @param bool $recursive
+     * @param bool $addViaHTML
      * @return array
      */
-    static function getResources(array $packagesToEmbed, array $packagesToPrepare, bool $recursive = true): array
+    static function getResources(array $packagesToEmbed, array $packagesToPrepare, bool $recursive = true, bool $addViaHTML = true): array
     {
         $result = [
             'jsFiles' => [],
@@ -107,7 +108,7 @@ class Utilities
         $embededPackages = [];
         $packagesToPrepare = array_flip($packagesToPrepare);
 
-        $embed = function ($name) use (&$embed, &$embededPackages, &$packagesToPrepare, &$result, &$recursive): void {
+        $embed = function ($name) use (&$embed, &$embededPackages, &$packagesToPrepare, &$result, $recursive, $addViaHTML): void {
             if (isset($embededPackages[$name])) {
                 return;
             }
@@ -130,10 +131,12 @@ class Utilities
                             if ($resource['mimeType'] === 'text/javascript') {
                                 if (isset($resource['async']) && (int) $resource['async'] > 0) {
                                     $result['jsFilesAsync'][] = $resource['url'];
-                                    if (!isset($addData[0])) {
-                                        $addData[0] = [];
+                                    if ($addViaHTML) {
+                                        if (!isset($addData[0])) {
+                                            $addData[0] = [];
+                                        }
+                                        $addData[0][] = $resource['url'];
                                     }
-                                    $addData[0][] = $resource['url'];
                                 } else {
                                     $result['jsFiles'][] = $resource['url'];
                                 }
